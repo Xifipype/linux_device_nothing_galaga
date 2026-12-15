@@ -1,12 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
-KSRC=/home/plafu/galaga-mainline/linux-plinius
-KOUT=/home/plafu/galaga-mainline/out/galaga-port/linux72-build
-OUT=/home/plafu/galaga-mainline/out/galaga-port
-DIST="$OUT/dist72"
-PLINIUS=/home/plafu/galaga-mainline/plinius-mainline
-mkdir -p "$DIST"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+KSRC="${KSRC:?Set KSRC=/path/to/linux (galaga-7.2 branch)}"
+KOUT="${KOUT:-$KSRC}"
+OUT="${OUT:-$REPO_ROOT/out}"
+DIST="${DIST:-$REPO_ROOT/prebuilt}"
+BOOT_DIR="${BOOT_DIR:-$REPO_ROOT/boot}"
+mkdir -p "$OUT" "$DIST"
 
 KVER=$(cat "$KOUT/include/config/kernel.release")
 echo "=== Packing Linux 7.2 release: $KVER ==="
@@ -38,7 +39,7 @@ cat > "$OUT/galaga-7.2.its" << EOF
 
 		ramdisk {
 			description = "Galaga Alpine initramfs (ACM+NCM+microSD)";
-			data = /incbin/("${OUT}/initramfs-galaga.cpio.gz");
+			data = /incbin/("${BOOT_DIR}/initramfs-galaga.cpio.gz");
 			type = "ramdisk";
 			arch = "arm64";
 			os = "linux";
@@ -81,13 +82,13 @@ EOF
 mkimage -f "$OUT/galaga-7.2.its" "$DIST/galaga-7.2.itb" >/dev/null
 
 # 3. Pack all-in-one 64 MiB boot_b image (0..2MiB existing working U-Boot + 2MiB.. galaga-7.2.itb + AVB footer)
-UBOOT_SZ=$(stat -c %s "$OUT/uboot_part.img")
+UBOOT_SZ=$(stat -c %s "$BOOT_DIR/uboot_part.img")
 FIT_SZ=$(stat -c %s "$DIST/galaga-7.2.itb")
 echo "uboot_part.img=$UBOOT_SZ bytes, galaga-7.2.itb=$FIT_SZ bytes"
 test "$UBOOT_SZ" -le $((2 * 1024 * 1024))
 test $((2 * 1024 * 1024 + FIT_SZ)) -lt $((63 * 1024 * 1024))
 
-cp "$OUT/uboot_part.img" "$DIST/boot-galaga-7.2-allinone.img"
+cp "$BOOT_DIR/uboot_part.img" "$DIST/boot-galaga-7.2-allinone.img"
 truncate -s $((2 * 1024 * 1024)) "$DIST/boot-galaga-7.2-allinone.img"
 cat "$DIST/galaga-7.2.itb" >> "$DIST/boot-galaga-7.2-allinone.img"
 
@@ -101,7 +102,7 @@ avbtool add_hash_footer \
 mkbootimg \
   --header_version 2 \
   --kernel "$DIST/Image.gz" \
-  --ramdisk "$OUT/initramfs-galaga.cpio.gz" \
+  --ramdisk "$BOOT_DIR/initramfs-galaga.cpio.gz" \
   --dtb "$DIST/mt6878-nothing-galaga.dtb" \
   --base 0x40000000 \
   --kernel_offset 0x00080000 \
@@ -259,8 +260,8 @@ X-GNOME-Autostart-Phase=Initialization
 EOF
 
 # Wi-Fi power save, module options, permanent DNS, and unmanaged USB gadget
-cp "$PLINIUS/postmarketos/device-volla-plinius/mt7921-soc.conf" "$RT/etc/modprobe.d/"
-cp "$PLINIUS/postmarketos/device-volla-plinius/30-plinius-wifi-powersave.conf" \
+cp "$REPO_ROOT/configs/modprobe.d/mt7921-soc.conf" "$RT/etc/modprobe.d/"
+cp "$REPO_ROOT/configs/NetworkManager/conf.d/30-galaga-wifi-powersave.conf" \
   "$RT/etc/NetworkManager/conf.d/30-galaga-wifi-powersave.conf"
 
 cat > "$RT/etc/NetworkManager/conf.d/10-galaga-dns.conf" << 'EOF'
@@ -305,7 +306,7 @@ mtk-ccci
 EOF
 
 # Modem userspace servers (CCCI RPC + FS) patched with Galaga stock RF GPIOs (34/36/3/37)
-cp "$PLINIUS/ccci-server.py" "$PLINIUS/ccci_fs.py" "$RT/usr/local/lib/galaga-modem/"
+cp "$REPO_ROOT/src/modem/ccci-server.py" "$REPO_ROOT/src/modem/ccci_fs.py" "$RT/usr/local/lib/galaga-modem/"
 python3 - "$RT/usr/local/lib/galaga-modem/ccci-server.py" << 'PYEOF'
 import sys
 p = sys.argv[1]

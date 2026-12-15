@@ -1,0 +1,59 @@
+/dts-v1/;
+
+/ {
+	description = "Nothing CMF Phone 2 Pro (galaga / MT6878) Mainline Linux 7.2.0-galaga+";
+	#address-cells = <1>;
+
+	images {
+		kernel {
+			description = "Linux 7.2.0-galaga+ arm64 (galaga)";
+			data = /incbin/("/home/plafu/galaga-mainline/out/galaga-port/dist72/Image.gz");
+			type = "kernel";
+			arch = "arm64";
+			os = "linux";
+			compression = "gzip";
+			load = <0x40080000>;
+			entry = <0x40080000>;
+			hash-1 { algo = "sha256"; };
+		};
+
+		ramdisk {
+			description = "Galaga Alpine initramfs (ACM+NCM+microSD)";
+			data = /incbin/("/home/plafu/galaga-mainline/out/galaga-port/initramfs-galaga.cpio.gz");
+			type = "ramdisk";
+			arch = "arm64";
+			os = "linux";
+			compression = "none";
+			load = <0x46000000>;
+			hash-1 { algo = "sha256"; };
+		};
+
+		fdt-galaga {
+			description = "MT6878 Nothing CMF Phone 2 Pro (Linux 7.2 Native BOE + WiFi/BT/Modem/Audio)";
+			data = /incbin/("/home/plafu/galaga-mainline/out/galaga-port/dist72/mt6878-nothing-galaga.dtb");
+			type = "flat_dt";
+			arch = "arm64";
+			compression = "none";
+			load = <0x45f00000>;
+			hash-1 { algo = "sha256"; };
+		};
+	};
+
+	configurations {
+		default = "native-boe";
+
+		native-boe {
+			description = "Galaga Mainline 7.2 (Native BOE 120Hz + Full MT6878)";
+			kernel = "kernel";
+			ramdisk = "ramdisk";
+			fdt = "fdt-galaga";
+		};
+
+		simplefb {
+			description = "Galaga Mainline 7.2 (alias)";
+			kernel = "kernel";
+			ramdisk = "ramdisk";
+			fdt = "fdt-galaga";
+		};
+	};
+};

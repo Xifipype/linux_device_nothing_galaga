@@ -1,9 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
-DIST=/home/plafu/galaga-mainline/out/galaga-port/dist72
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DIST="${DIST:-$REPO_ROOT/prebuilt}"
 TAR="$DIST/galaga-72-runtime.tar.gz"
-test -f "$TAR" || { echo "Missing $TAR! Run pack-72.sh first."; exit 1; }
+test -f "$TAR" || { echo "Missing $TAR! Run scripts/pack-72.sh first."; exit 1; }
 
 USB_IF=$(ip -br link | awk '/^(enx|enp0s26|usb)/{print $1; exit}')
 if [ -n "${USB_IF:-}" ]; then

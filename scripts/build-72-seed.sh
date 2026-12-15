@@ -1,11 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
-OUT=/home/plafu/galaga-mainline/out/galaga-port
-DIST="$OUT/dist72"
-BASE_SEED="$OUT/dist/galaga-alpine-seed.tar.gz"
-RUNTIME="$DIST/galaga-72-runtime.tar.gz"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${OUT:-$REPO_ROOT/out}"
+DIST="${DIST:-$REPO_ROOT/prebuilt}"
+BASE_SEED="${BASE_SEED:-$DIST/galaga-7.2-alpine-seed.tar.gz}"
+RUNTIME="${RUNTIME:-$DIST/galaga-72-runtime.tar.gz}"
 WORK="$OUT/seed72-root"
+mkdir -p "$OUT" "$DIST"
 
 test -f "$BASE_SEED" || { echo "Missing $BASE_SEED"; exit 1; }
 test -f "$RUNTIME" || { echo "Missing $RUNTIME"; exit 1; }
