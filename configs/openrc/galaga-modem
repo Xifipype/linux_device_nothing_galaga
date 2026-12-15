@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+name="galaga-modem"
+description="MediaTek MT6878 CCCI RPC/FS modem daemon"
+command="/usr/bin/python3"
+command_args="/usr/local/lib/galaga-modem/ccci-server.py --root /var/lib/modem"
+command_background=true
+pidfile="/run/${RC_SVCNAME}.pid"
+output_log="/dev/null"
+error_log="/var/log/galaga-modem.log"
+
+depend() {
+    need localmount modules
+    before modemmanager
+}

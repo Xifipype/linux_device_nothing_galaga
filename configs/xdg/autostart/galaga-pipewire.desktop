@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Galaga PipeWire Audio
+Exec=/usr/local/bin/galaga-start-pipewire.sh
+OnlyShowIn=Phosh;GNOME;
+X-GNOME-Autostart-Phase=Initialization

@@ -1,0 +1,14 @@
+#!/bin/sh
+IFACE="$1"
+ACTION="$2"
+if [ "$ACTION" = "up" ] || [ "$ACTION" = "dhcp4-change" ]; then
+    # Remove any temporary USB NAT default route when Wi-Fi brings up a real gateway
+    if [ "$IFACE" = "wlan0" ]; then
+        ip route del default via 172.16.42.2 dev usb0 2>/dev/null || true
+    fi
+    # Ensure IPv4 DNS resolvers always exist in /etc/resolv.conf
+    if ! grep -qE '^nameserver[[:space:]]+[0-9]+\.' /etc/resolv.conf 2>/dev/null; then
+        printf "nameserver 1.1.1.1\nnameserver 8.8.8.8\n" >> /etc/resolv.conf
+    fi
+    chmod 644 /etc/resolv.conf 2>/dev/null || true
+fi

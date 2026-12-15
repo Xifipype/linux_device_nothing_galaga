@@ -1,0 +1,9 @@
+*.img
+*.itb
+*.tar.gz
+*.dtb
+*.ko
+*.log
+out/
+dist*/
+__pycache__/

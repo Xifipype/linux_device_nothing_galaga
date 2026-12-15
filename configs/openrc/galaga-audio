@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+name="galaga-audio"
+description="Configure MT6878/MT6369/TFA9873 ALSA DPCM routes"
+
+depend() {
+    need localmount
+    before tinydm
+}
+
+start() {
+    ebegin "Configuring Galaga ALSA audio routes"
+    amixer -c 0 cset name="ADDA DL Playback Volume" 41 >/dev/null 2>&1 || true
+    amixer -c 0 cset name="Receiver Playback Volume" 18 >/dev/null 2>&1 || true
+    amixer -c 0 cset name="Speaker Playback Volume" 12 >/dev/null 2>&1 || true
+    amixer -c 0 cset name="ADDA_DL_CH1 DL0_CH1" 1 >/dev/null 2>&1 || true
+    amixer -c 0 cset name="ADDA_DL_CH2 DL0_CH2" 1 >/dev/null 2>&1 || true
+    amixer -c 0 cset name="I2SOUT4_CH1 DL1_CH1" 1 >/dev/null 2>&1 || true
+    amixer -c 0 cset name="I2SOUT4_CH2 DL1_CH2" 1 >/dev/null 2>&1 || true
+    amixer -c 0 cset name="VUL9_CH1 ADDA_UL_CH1" 1 >/dev/null 2>&1 || true
+    amixer -c 0 cset name="VUL9_CH2 ADDA_UL_CH2" 1 >/dev/null 2>&1 || true
+    amixer -c 0 cset name="Receiver Switch Switch" 1 >/dev/null 2>&1 || true
+    eend 0
+}
