@@ -1,28 +1,28 @@
-# Установка Mainline Linux 7.2 на Nothing CMF Phone 2 Pro (`galaga`)
+# Installation Guide — Mainline Linux 7.2 on Nothing CMF Phone 2 Pro (`galaga`)
 
-> **⚠️ ВАЖНО:** Всё на ваш страх и риск. **Никогда не шейте ничего в слот A (`_a`)** и не трогайте `lk_*`, `vendor_boot_*`, `dtbo_*`, `vbmeta_*`. Шьётся **ТОЛЬКО `boot_b`**.
-
----
-
-## Что нужно заранее
-
-1. Разблокированный загрузчик (`fastboot`).
-2. Карта памяти **microSD** (от 16 ГБ) — на ней будет жить Alpine Linux + Phosh.
-3. Root-доступ в Android (для первичной разметки microSD без картридера) либо картридер на ПК.
-4. Файлы из раздела **Releases** (или собранные локально через `scripts/pack-72.sh` и `scripts/build-72-seed.sh`):
-   - `boot-galaga-7.2-allinone.img` (64 МБ, U-Boot + ядро Linux 7.2 + initramfs + DTB)
-   - `galaga-7.2-alpine-seed.tar.gz` (чистый seed-образ Alpine + модули 7.2 + все фиксы)
-   - `galaga-72-runtime.tar.gz` (только обновление модулей и конфигов для уже установленной SD)
+> **⚠️ WARNING:** Proceed strictly at your own risk. **NEVER flash anything to slot A (`_a`)** and never touch `lk_*`, `vendor_boot_*`, `dtbo_*`, or `vbmeta_*`. Flash **ONLY `boot_b`**.
 
 ---
 
-## Шаг 1. Подготовка microSD (чистая установка)
+## Prerequisites
 
-### Вариант А — прямо на телефоне из-под Android (через root ADB)
-Убедитесь, что microSD определяется как `/dev/block/mmcblk0p1` (`cat /proc/partitions`), затем:
+1. Unlocked bootloader (`fastboot`).
+2. A **microSD card** (16 GB or larger) for the Alpine Linux + Phosh rootfs.
+3. Rooted Android (to format the microSD directly on the phone without a card reader) OR a PC microSD card reader.
+4. Prebuilt files from `prebuilt/` in this repository:
+   - `prebuilt/boot-galaga-7.2-allinone.img` (64 MB — U-Boot + Linux 7.2 + initramfs + DTB)
+   - `prebuilt/galaga-7.2-alpine-seed.tar.gz` (clean Alpine seed + 7.2 modules + all fixes)
+   - `prebuilt/galaga-72-runtime.tar.gz` (modules + configs overlay for updating an existing SD card)
+
+---
+
+## Step 1. Prepare the microSD Card (Clean Install)
+
+### Option A — Directly on the phone from rooted Android (via ADB)
+Verify your microSD is `/dev/block/mmcblk0p1` (`cat /proc/partitions`), then run:
 
 ```bash
-adb push galaga-7.2-alpine-seed.tar.gz /data/local/tmp/
+adb push prebuilt/galaga-7.2-alpine-seed.tar.gz /data/local/tmp/
 adb shell 'su -c "
   umount /mnt/pass_through/0/* 2>/dev/null || true
   umount /mnt/media_rw/* 2>/dev/null || true
@@ -36,34 +36,33 @@ adb shell 'su -c "
 "'
 ```
 
-### Вариант Б — на ПК через картридер
-Отформатируйте первый раздел microSD в `ext4` с меткой `alpine-galaga` и распакуйте туда `galaga-7.2-alpine-seed.tar.gz` от `root`:
+### Option B — On a PC with a microSD card reader
 ```bash
 sudo mkfs.ext4 -F -L alpine-galaga /dev/sdX1
 sudo mount /dev/sdX1 /mnt
-sudo tar -xzf galaga-7.2-alpine-seed.tar.gz -C /mnt
+sudo tar -xzf prebuilt/galaga-7.2-alpine-seed.tar.gz -C /mnt
 sudo sync && sudo umount /mnt
 ```
 
 ---
 
-## Шаг 2. Прошивка ядра в `boot_b`
+## Step 2. Flash `boot_b`
 
-Переведите телефон в `fastboot` (bootloader) и прошейте **только `boot_b`**:
+Reboot into `fastboot` (bootloader) and flash **ONLY `boot_b`**:
 
 ```bash
-fastboot flash boot_b boot-galaga-7.2-allinone.img
+fastboot flash boot_b prebuilt/boot-galaga-7.2-allinone.img
 fastboot set_active b
 fastboot reboot
 ```
 
 ---
 
-## Шаг 3. Первичная установка пакетов Alpine + Phosh (только при чистой установке)
+## Step 3. Bootstrap Alpine + Phosh (First-Time Clean Install Only)
 
-При первом запуске на пустой seed-флешке телефон загрузится в initramfs с USB-сетью `172.16.42.1` (Telnet `:2324`).
+On first boot with a fresh seed card, the phone boots into initramfs with USB networking at `172.16.42.1` (Telnet port `2324`).
 
-1. **Раздайте интернет с ПК на телефон (в bash):**
+1. **Share internet from your Linux PC over USB (in bash):**
 ```bash
 USB_IF=$(ip -br link | awk '/^(enx|enp0s26|usb)/{print $1; exit}')
 UPLINK=$(ip route | awk '/^default/{print $5; exit}')
@@ -75,11 +74,11 @@ sudo iptables -A FORWARD -i "$USB_IF" -o "$UPLINK" -j ACCEPT
 sudo iptables -A FORWARD -i "$UPLINK" -o "$USB_IF" -m state --state RELATED,ESTABLISHED -j ACCEPT
 ```
 
-2. **Подключитесь по Telnet и запустите установку:**
+2. **Connect via Telnet and run the installer:**
 ```bash
 telnet 172.16.42.1 2324
 ```
-Внутри телефона:
+Inside the phone shell:
 ```sh
 ip route replace default via 172.16.42.2
 mount -t ext4 /dev/mmcblk0p1 /newroot
@@ -92,22 +91,33 @@ sync
 reboot -f
 ```
 
-После перезагрузки телефон загрузится прямо в **Alpine Linux + Phosh** (120 Гц, PIN и пароль `root`/`alpine`: `1234`, SSH: `root@172.16.42.1`).
+After reboot, the phone boots straight into **Alpine Linux + Phosh** (120 Hz, default PIN & `root`/`alpine` password: `1234`, SSH: `root@172.16.42.1`).
 
 ---
 
-## Обновление существующей SD-карты (без форматирования)
+## Updating an Existing SD Card (No Reformat Needed)
 
-Если Alpine + Phosh уже установлены, просто прошейте новый `boot-galaga-7.2-allinone.img` в `boot_b` и после загрузки запустите:
+Flash the new `prebuilt/boot-galaga-7.2-allinone.img` to `boot_b`, boot into Phosh, and run:
 ```bash
 ./scripts/apply-72-rootfs.sh
 ```
 
 ---
 
-## Безопасный откат обратно на Android
+## Building from Source / Forking
 
-Ваш Android на слоте A не тронут. В любой момент зайдите в `fastboot` и переключите активный слот:
+1. Fork [karagos01/linux](https://github.com/karagos01/linux) and apply `src/galaga-7.2.patch` with `git am src/galaga-7.2.patch` (or push the `galaga-7.2` branch directly).
+2. Compile with LLVM:
+   ```bash
+   make -j$(nproc) ARCH=arm64 LLVM=1 Image.gz dtbs modules
+   ```
+3. Pack images and runtime tarball using `scripts/pack-72.sh` and `scripts/build-72-seed.sh`.
+
+---
+
+## Safe Rollback to Android
+
+Android on slot A is completely untouched. At any time, enter `fastboot` and run:
 ```bash
 fastboot set_active a
 fastboot reboot

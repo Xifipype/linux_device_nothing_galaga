@@ -1,6 +1,4 @@
-*.img
 *.itb
-*.tar.gz
 *.dtb
 *.ko
 *.log

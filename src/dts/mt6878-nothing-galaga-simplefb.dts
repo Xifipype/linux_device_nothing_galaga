@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Nothing CMF Phone 2 Pro (galaga / MT6878) — Linux 7.2 with LK simplefb display
+ * Keeps Build #7's working MMSYS/SMI/GCE/SPM topology intact, holds DISP power
+ * domain via simpledrm, and only disables mutex0/dsi0 so mediatek-drm never
+ * binds or resets LK's 120Hz BOE framebuffer at 0xfe0d0000.
+ */
+
+#include "mt6878-nothing-galaga.dts"
+
+/ {
+	model = "Nothing CMF Phone 2 Pro (galaga 7.2 simplefb)";
+
+	chosen {
+		bootargs = "clk_ignore_unused pd_ignore_unused console=tty0 console=ttyS0,921600 loglevel=4 printk.devkmsg=on cma=256M";
+		stdout-path = "serial0:921600n8";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		simplefb@fe0d0000 {
+			compatible = "simple-framebuffer";
+			reg = <0x0 0xfe0d0000 0x0 0xa08c00>;
+			width = <1080>;
+			height = <2392>;
+			stride = <(1088 * 4)>;
+			format = "a8r8g8b8";
+			power-domains = <&spm MT6878_POWER_DOMAIN_DISP>;
+			panel = <&fb_panel>;
+
+			fb_panel: fb-panel {
+				width-mm = <75>;
+				height-mm = <160>;
+			};
+		};
+	};
+};
+
+/*
+ * Keep mmsys, smi_common_disp, smi_larb0, gce, and spm completely intact.
+ * Only disable mutex0 and dsi0 so mediatek-drm exits cleanly without touching
+ * LK's live OVL/DSC/DSI display pipeline.
+ */
+&mutex0 { status = "disabled"; };
+&dsi0 { status = "disabled"; };

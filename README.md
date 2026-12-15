@@ -1,50 +1,55 @@
 # Mainline Linux 7.2 for Nothing CMF Phone 2 Pro (`galaga` / MT6878)
 
-> **⚠️ WARNING / ДИСКЛЕЙМЕР (ЭКСПЕРИМЕНТАЛЬЩИНА)**
+> **⚠️ EXTREME EXPERIMENTAL WARNING — USE AT YOUR OWN RISK**
 >
-> **ЭТО МАКСИМАЛЬНО ЭКСПЕРИМЕНТАЛЬНЫЙ ПОРТ. ВСЁ ДЕЛАЕТСЯ ИСКЛЮЧИТЕЛЬНО НА ВАШ СТРАХ И РИСК!**
+> **THIS IS HEAVY, BLEEDING-EDGE EXPERIMENTAL SOFTWARE. EVERYTHING YOU DO IS STRICTLY AT YOUR OWN RISK!**
 >
-> - Авторы не несут никакой ответственности за окирпиченные телефоны, сгоревшие динамики, отвалившийся модем, потерю данных или бессонные ночи с `fastboot`.
-> - **НИКОГДА не трогайте слот A (`boot_a`, `vendor_boot_a`, `super`, `userdata`) и стоковые служебные разделы (`lk_a`, `lk_b`, `dtbo_b`, `vbmeta_b`).** Порт шьётся **ТОЛЬКО в `boot_b`**, а rootfs живёт на microSD (`/dev/mmcblk0p1`), чтобы Android на слоте A оставался живым как страховка.
-> - Сделайте полный бэкап важных данных до любых действий.
+> - The authors take **ZERO responsibility** for bricked devices, blown speakers, broken modems, data loss, or sleepless nights in `fastboot`.
+> - **NEVER touch slot A (`boot_a`, `vendor_boot_a`, `super`, `userdata`) or stock companion partitions (`lk_a`, `lk_b`, `dtbo_b`, `vbmeta_b`).** This port flashes **ONLY to `boot_b`** and boots its rootfs from a microSD card (`/dev/mmcblk0p1`), keeping Android intact on slot A as your safety net.
+> - Back up your important data before doing anything.
 
 ---
 
-## О проекте
+## Overview
 
-Порт **Mainline Linux 7.2** + **U-Boot** + **Alpine Linux (Phosh)** для **Nothing CMF Phone 2 Pro (`galaga`, MediaTek Dimensity 7300 Pro / MT6878)** с нативным 120 Гц дисплеем (`Raydium RM69220 BOE`), 3D-ускорением Mali-G615 (`panthor`), Wi-Fi 6 (`mt7921_soc`), Bluetooth (`btmtk_connsys`), 5G/LTE модемом (`mtk-ccci`), звуком (`MT6369` + `TFA9873`), тачем (`FT3683G`), вибро (`RT6010`) и 25 сенсорами SCP.
+A **Mainline Linux 7.2** + **U-Boot** + **Alpine Linux (Phosh)** port for the **Nothing CMF Phone 2 Pro (`galaga`, MediaTek Dimensity 7300 Pro / MT6878)** featuring:
+- Native **120 Hz** display (`Raydium RM69220 BOE`, 1080×2392, DSC 8bpc, 884 Mbps video mode, sleep/wake)
+- 3D GPU acceleration (**Mali-G615 MC2** via `panthor` + `gpufreq` + Mesa GLES2)
+- Wi-Fi 6 (`mtk-connsys` MT6631 + `mt7921_soc`), Bluetooth (`btmtk_connsys`), 5G/LTE modem (`mtk-ccci`), Audio (`MT6369` + `TFA9873`), Touch (`FT3683G`), Haptics (`RT6010`), 25 SCP sensors, UFS + microSD.
 
-- **Подробный статус железа (что работает / что нет):** [docs/STATUS.md](docs/STATUS.md)
-- **Пошаговая инструкция по установке и откату:** [docs/INSTALL.md](docs/INSTALL.md)
-
----
-
-## 🙏 Credits & Благодарности
-
-### 👑 Главная благодарность — [Andreyka445](https://github.com/Andreyka445)
-Этот порт **вообще не существовал бы** без титанической работы **[Andreyka445](https://github.com/Andreyka445)** — буквально спасителя этого телефона и мессии MT6878 Nothing-портов.
-Когда всё выглядело мёртвым и моргало белым экраном в ребут, именно его наработки, реверс-инжиниринг и готовые драйверы для братского `galaxian` (Nothing Phone 3a Lite) вытащили `galaga` с того света:
-- Нативный 120 Гц видеорежим MT6878 (DRM/OVL/DSC/DSI/MIPI-TX) и драйвер панели `Raydium RM69220` (`BOE`/`VXN`) — [Andreyka445/linux](https://github.com/Andreyka445/linux)
-- Загрузчик U-Boot и утилита упаковки образов для MT6878 Nothing (`galaxian_lk_image.py`) — [Andreyka445/u-boot](https://github.com/Andreyka445/u-boot)
-- Архитектура загрузки с microSD, initramfs с USB NCM/ACM и сборка Alpine + Phosh — [Andreyka445/linux_device_nothing_Galaxian](https://github.com/Andreyka445/linux_device_nothing_Galaxian)
-- Реверс драйверов тача (`FT3683G`), вибро (`RT6010`), регуляторов и камер Nothing MT6878.
-
-Без его кода этот телефон так и остался бы на Android. Огромный респект и низкий поклон!
-
-### 🛠️ База Linux 7.2 MT6878 — [Jan Benedikt (`karagos01`)](https://github.com/karagos01)
-Огромная благодарность **[Jan Benedikt (`karagos01`)](https://github.com/karagos01)** за потрясающую upstream-ориентированную базу **Linux 7.2 для MT6878 (Volla Phone Plinius)**:
-- Ядро Linux 7.2 MT6878: Wi-Fi (`mtk-connsys` + `mt7921_soc`), Bluetooth (`btmtk_connsys`), 5G/LTE модем (`mtk-ccci`), аудио AFE/MT6369/ETDM, GPU `panthor` + `gpufreq`, SCP-сенсоры, APU, PM-домены — [karagos01/linux](https://github.com/karagos01/linux)
-- Userspace-демоны модема (`ccci-server.py`, `ccci_fs.py`), ALSA UCM2 и конфиги Wi-Fi — [karagos01/plinius-mainline](https://github.com/karagos01/plinius-mainline)
-
-### 📦 Прочие источники
-- **Nothing OSS** — стоковые исходники ядра/модулей `galaga` и заводская калибровка `tfa98xx.cnt`.
-- **Alpine Linux** & **Phosh / wlroots / Mesa Panthor** — за легковесную мобильную ОС и открытый графический стек.
+- **Hardware Support Matrix:** [docs/STATUS.md](docs/STATUS.md)
+- **Installation & Rollback Guide:** [docs/INSTALL.md](docs/INSTALL.md)
 
 ---
 
-## Структура репозитория
+## 🙏 Credits & Huge Thanks
 
-- `docs/INSTALL.md` — установка на `boot_b` + microSD и безопасный откат на Android (`slot a`).
-- `docs/STATUS.md` — актуальная матрица работоспособности подсистем.
-- `scripts/` — скрипты упаковки ядра (`pack-72.sh`), заливки rootfs-фиксов (`apply-72-rootfs.sh`), сборки seed-архива (`build-72-seed.sh`).
-- `configs/` — готовые конфиги для `galaga` (ALSA UCM2, NetworkManager DNS/Wi-Fi/USB, OpenRC-сервисы `galaga-audio` и `galaga-modem`, XDG autostart для PipeWire).
+### 👑 The Savior of This Phone — [Andreyka445](https://github.com/Andreyka445)
+This port **literally would not exist** without **[Andreyka445](https://github.com/Andreyka445)** — the absolute legend and savior of this phone and MT6878 Nothing ports.
+When everything was dead and bootlooping on a flashing white screen, it was his reverse-engineering, drivers, and architecture for the twin device `galaxian` (Nothing Phone 3a Lite) that brought `galaga` back from the dead:
+- Native 120 Hz MT6878 video-mode display stack (DRM/OVL/DSC/DSI/MIPI-TX) & `Raydium RM69220` (`BOE`/`VXN`) panel driver — [Andreyka445/linux](https://github.com/Andreyka445/linux)
+- U-Boot bootloader & Nothing MT6878 image tooling (`galaxian_lk_image.py`) — [Andreyka445/u-boot](https://github.com/Andreyka445/u-boot)
+- microSD dual-boot architecture, USB NCM/ACM initramfs, and Alpine + Phosh rootfs scripts — [Andreyka445/linux_device_nothing_Galaxian](https://github.com/Andreyka445/linux_device_nothing_Galaxian)
+- Touch (`FT3683G`), haptics (`RT6010`), regulator, and camera driver bringup for Nothing MT6878.
+
+Without his work, this phone would still be stuck on Android. Massive respect and endless gratitude!
+
+### 🛠️ Linux 7.2 MT6878 Base — [Jan Benedikt (`karagos01`)](https://github.com/karagos01)
+Huge thanks to **[Jan Benedikt (`karagos01`)](https://github.com/karagos01)** for the incredible upstream-oriented **Linux 7.2 MT6878 (Volla Phone Plinius)** stack:
+- Linux 7.2 MT6878 kernel: Wi-Fi (`mtk-connsys` + `mt7921_soc`), Bluetooth (`btmtk_connsys`), 5G/LTE modem (`mtk-ccci`), AFE/MT6369/ETDM audio, `panthor` GPU + `gpufreq`, SCP sensors, APU, PM domains — [karagos01/linux](https://github.com/karagos01/linux)
+- Modem userspace (`ccci-server.py`, `ccci_fs.py`), ALSA UCM2, and Wi-Fi configs — [karagos01/plinius-mainline](https://github.com/karagos01/plinius-mainline)
+
+### 📦 Other Sources
+- **Nothing OSS** — stock `galaga` kernel/module sources and factory `tfa98xx.cnt` tuning.
+- **Alpine Linux**, **Phosh / wlroots**, and **Mesa Panthor**.
+
+---
+
+## Repository Contents
+
+- `prebuilt/` — **ready-to-test binaries** (flash `boot-galaga-7.2-allinone.img` to `boot_b`, extract `galaga-7.2-alpine-seed.tar.gz` to microSD, or update an existing SD with `galaga-72-runtime.tar.gz`).
+- `docs/INSTALL.md` — step-by-step installation, updating, and safe rollback to Android.
+- `docs/STATUS.md` — detailed hardware status matrix.
+- `src/` — standalone Galaga device trees, drivers (`tfa9873.c`, `panel-raydium-rm69220.c`), patched modem userspace (`ccci-server.py`), and `galaga-7.2.patch` (apply cleanly on top of `karagos01/linux` with `git am`).
+- `scripts/` — build, packaging, and rootfs deployment scripts (`pack-72.sh`, `apply-72-rootfs.sh`, `build-72-seed.sh`, `galaga-extract-nvram.py`).
+- `configs/` — ALSA UCM2, NetworkManager DNS/Wi-Fi/USB, OpenRC services (`galaga-audio`, `galaga-modem`), and PipeWire autostart.
