@@ -1,12 +1,21 @@
 # Mainline Linux 7.2 for Nothing CMF Phone 2 Pro (`galaga` / MT6878)
 
-> **⚠️ EXTREME EXPERIMENTAL WARNING — USE AT YOUR OWN RISK**
+> [!CAUTION]
+> **SEVERELY UNTESTED / SINGLE-DEVICE HACK-BUILD — READ BEFORE FLASHING**
 >
-> **THIS IS HEAVY, BLEEDING-EDGE EXPERIMENTAL SOFTWARE. EVERYTHING YOU DO IS STRICTLY AT YOUR OWN RISK!**
->
-> - The authors take **ZERO responsibility** for bricked devices, blown speakers, broken modems, data loss, or sleepless nights in `fastboot`.
-> - **NEVER touch slot A (`boot_a`, `vendor_boot_a`, `super`, `userdata`) or stock companion partitions (`lk_a`, `lk_b`, `dtbo_b`, `vbmeta_b`).** This port flashes **ONLY to `boot_b`** and boots its rootfs from a microSD card (`/dev/mmcblk0p1`), keeping Android intact on slot A as your safety net.
-> - Back up your important data before doing anything.
+> - **Tested on ONE single unit only** (my own daily/dev device, specific panel revision and partition layout). Just because it boots on my phone **does NOT mean it will boot on yours**.
+> - **Tested ONLY with rootfs on a microSD card (`/dev/mmcblk0p1`) — booting rootfs from `super` (or internal UFS partitions) is COMPLETELY UNTESTED.** Do not attempt to flash or deploy rootfs to `super` unless you know exactly how to recover from a hard brick.
+> - **Total hack-fest inside:** this repo is held together by duct tape, manual register pokes, workarounds, and half-baked scripts. Expect broken things, black/green screens, bootloops, and cursed edge cases.
+> - **Different display modules (BOE vs. VXN) & hardware revisions are UNTESTED** and will very likely fail to initialize properly.
+> - **ZERO support & ZERO responsibility:** if you flash this, **you** own the mess. I take **no responsibility** for bricked phones, nuked partitions, dead modems, or anything I hacked together here. Do **not** DM me asking to unbrick your device or debug why it didn't boot for you.
+
+### ⚠️ EXTREME EXPERIMENTAL WARNING — USE AT YOUR OWN RISK
+
+**THIS IS HEAVY, BLEEDING-EDGE EXPERIMENTAL SOFTWARE. EVERYTHING YOU DO IS STRICTLY AT YOUR OWN RISK!**
+
+- **The authors take ZERO responsibility** for bricked devices, blown speakers, broken modems, data loss, or sleepless nights in `fastboot`.
+- **NEVER touch slot A** (`boot_a`, `vendor_boot_a`, `super`, `userdata`) or stock companion partitions (`lk_a`, `lk_b`, `dtbo_b`, `vbmeta_b`). This port flashes **ONLY to `boot_b`** and boots its rootfs from a microSD card (`/dev/mmcblk0p1`), keeping Android intact on slot A as your safety net.
+- **Back up your important data** before doing anything.
 
 ---
 
