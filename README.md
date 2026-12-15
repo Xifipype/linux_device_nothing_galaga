@@ -8,6 +8,7 @@
 > - **Total hack-fest inside:** this repo is held together by duct tape, manual register pokes, workarounds, and half-baked scripts. Expect broken things, black/green screens, bootloops, and cursed edge cases.
 > - **Different display modules (BOE vs. VXN) & hardware revisions are UNTESTED** and will very likely fail to initialize properly.
 > - **ZERO support & ZERO responsibility:** if you flash this, **you** own the mess. I take **no responsibility** for bricked phones, nuked partitions, dead modems, or anything I hacked together here. Do **not** DM me asking to unbrick your device or debug why it didn't boot for you.
+> - ***THIS IS NOT A DAILY DRIVER. DO NOT FLASH IF YOU EXPECT A WORKING PHONE FOR CALLS/CAMERAS/MODEM.***
 
 ### ⚠️ EXTREME EXPERIMENTAL WARNING — USE AT YOUR OWN RISK
 
