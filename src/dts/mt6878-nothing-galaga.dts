@@ -1088,7 +1088,13 @@
 			io-channels = <&mt6375_adc MT6375_ADC_VBAT>;
 			io-channel-names = "vbat";
 			monitored-battery = <&battery>;
-			shunt-resistor-micro-ohms = <2000>;
+			/*
+			 * Stock Galaga uses a 2 mOhm sense resistor with LK
+			 * gain-error calibration (default_r_fg == r_fg_value == 20,
+			 * scale = 1.0). Setting 1000 uOhm keeps scale = 1.0 in
+			 * mt6375-gauge.c so current & coulomb counter aren't halved.
+			 */
+			shunt-resistor-micro-ohms = <1000>;
 		};
 
 		tcpc {

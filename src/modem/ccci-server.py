@@ -404,8 +404,8 @@ def start_modem(radio):
     finally:
         os.close(fd)
     if radio:
-        # SIM PIN entry stays with the user (AT+CPIN), then radio state 1
-        mipc_radio_state(False)
+        # Start SIM and enable cellular radio natively over MIPC
+        mipc_radio_state(True)
     sd_notify('READY=1')
 
 

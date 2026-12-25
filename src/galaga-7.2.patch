@@ -64,10 +64,10 @@ index 000000000..2f4eea9f7
 +&dsi0 { status = "disabled"; };
 diff --git a/arch/arm64/boot/dts/mediatek/mt6878-nothing-galaga.dts b/arch/arm64/boot/dts/mediatek/mt6878-nothing-galaga.dts
 new file mode 100644
-index 000000000..fc55c71cd
+index 000000000..c32618d88
 --- /dev/null
 +++ b/arch/arm64/boot/dts/mediatek/mt6878-nothing-galaga.dts
-@@ -0,0 +1,1280 @@
+@@ -0,0 +1,1286 @@
 +// SPDX-License-Identifier: GPL-2.0 OR MIT
 +/*
 + * Nothing CMF Phone 2 Pro (galaga / MT6878)
@@ -1158,7 +1158,13 @@ index 000000000..fc55c71cd
 +			io-channels = <&mt6375_adc MT6375_ADC_VBAT>;
 +			io-channel-names = "vbat";
 +			monitored-battery = <&battery>;
-+			shunt-resistor-micro-ohms = <2000>;
++			/*
++			 * Stock Galaga uses a 2 mOhm sense resistor with LK
++			 * gain-error calibration (default_r_fg == r_fg_value == 20,
++			 * scale = 1.0). Setting 1000 uOhm keeps scale = 1.0 in
++			 * mt6375-gauge.c so current & coulomb counter aren't halved.
++			 */
++			shunt-resistor-micro-ohms = <1000>;
 +		};
 +
 +		tcpc {
@@ -1511,7 +1517,7 @@ index 36c00e455..220356cfe 100644
  
  /*
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index a4ba82ce5..c92d7b8e8 100644
+index a4ba82ce5..8acebb71d 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 @@ -23,11 +23,13 @@
@@ -1565,17 +1571,20 @@ index a4ba82ce5..c92d7b8e8 100644
  	if (!priv->vblank_cb)
  		return IRQ_NONE;
  
-@@ -230,7 +251,8 @@ void mtk_ovl_enable_vblank(struct device *dev)
+@@ -230,6 +251,12 @@ void mtk_ovl_enable_vblank(struct device *dev)
  	struct mtk_disp_ovl *ovl = dev_get_drvdata(dev);
  
  	writel(0x0, ovl->regs + DISP_REG_OVL_INTSTA);
--	writel_relaxed(OVL_FME_CPL_INT, ovl->regs + DISP_REG_OVL_INTEN);
-+	writel_relaxed(ovl->video_mode ? OVL_FME_START_INT : OVL_FME_CPL_INT,
-+		       ovl->regs + DISP_REG_OVL_INTEN);
++	/*
++	 * Always fire vblank on frame completion (OVL_FME_CPL_INT, start of
++	 * VBLANK) rather than frame start: firing on OVL_FME_START_INT flips
++	 * OVL_L0_ADDR mid-scanout and releases the active buffer back to the
++	 * GPU too early, causing severe tearing and compositor flicker.
++	 */
+ 	writel_relaxed(OVL_FME_CPL_INT, ovl->regs + DISP_REG_OVL_INTEN);
  }
  
- void mtk_ovl_disable_vblank(struct device *dev)
-@@ -293,6 +315,22 @@ void mtk_ovl_start(struct device *dev)
+@@ -293,6 +320,22 @@ void mtk_ovl_start(struct device *dev)
  		reg = reg | OVL_LAYER_SMI_ID_EN;
  		writel_relaxed(reg, ovl->regs + DISP_REG_OVL_DATAPATH_CON);
  	}
@@ -1598,7 +1607,7 @@ index a4ba82ce5..c92d7b8e8 100644
  	writel_relaxed(0x1, ovl->regs + DISP_REG_OVL_EN);
  }
  
-@@ -352,8 +390,10 @@ void mtk_ovl_config(struct device *dev, unsigned int w,
+@@ -352,8 +395,10 @@ void mtk_ovl_config(struct device *dev, unsigned int w,
  	mtk_ddp_write_relaxed(cmdq_pkt, OVL_COLOR_ALPHA, &ovl->cmdq_reg,
  			      ovl->regs, DISP_REG_OVL_ROI_BGCLR);
  
@@ -1611,7 +1620,7 @@ index a4ba82ce5..c92d7b8e8 100644
  }
  
  unsigned int mtk_ovl_layer_nr(struct device *dev)
-@@ -439,7 +479,7 @@ void mtk_ovl_layer_on(struct device *dev, unsigned int idx,
+@@ -439,7 +484,7 @@ void mtk_ovl_layer_on(struct device *dev, unsigned int idx,
  			      &ovl->cmdq_reg, ovl->regs, DISP_REG_OVL_RDMA_GMC(idx));
  	}
  	mtk_ddp_write_mask(cmdq_pkt, BIT(idx), &ovl->cmdq_reg, ovl->regs,
@@ -1620,7 +1629,7 @@ index a4ba82ce5..c92d7b8e8 100644
  }
  
  void mtk_ovl_layer_off(struct device *dev, unsigned int idx,
-@@ -691,6 +731,7 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+@@ -691,6 +736,7 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
  #endif
  
  	priv->data = of_device_get_match_data(dev);
@@ -2120,10 +2129,10 @@ index 53f99d1a8..cb061bea3 100644
  obj-$(CONFIG_DRM_PANEL_RENESAS_R61307) += panel-renesas-r61307.o
 diff --git a/drivers/gpu/drm/panel/panel-raydium-rm69220.c b/drivers/gpu/drm/panel/panel-raydium-rm69220.c
 new file mode 100644
-index 000000000..1ddc629a3
+index 000000000..5828f5947
 --- /dev/null
 +++ b/drivers/gpu/drm/panel/panel-raydium-rm69220.c
-@@ -0,0 +1,666 @@
+@@ -0,0 +1,696 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Raydium RM69220 AMOLED panel (Nothing Phone 3a Lite / galaxian)
@@ -2146,7 +2155,8 @@ index 000000000..1ddc629a3
 +
 +#define RM69220_WIDTH		1080
 +#define RM69220_HEIGHT		2392
-+#define RM69220_MAX_BRIGHTNESS	4095
++/* Cap at 2200/4095 (normal SDR max) to prevent AMOLED HBM/HDR overdrive */
++#define RM69220_MAX_BRIGHTNESS	2200
 +
 +struct rm69220_cmd {
 +	bool gen;
@@ -2619,11 +2629,40 @@ index 000000000..1ddc629a3
 +			     struct drm_connector *connector)
 +{
 +	struct rm69220 *ctx = to_rm69220(panel);
-+	const struct drm_display_mode *mode =
-+		ctx->refresh_rate == 120 ? ctx->variant->mode_120 : ctx->variant->mode_60;
++	const struct drm_display_mode *modes[2];
++	int i, count = 0;
++
++	if (ctx->refresh_rate == 120) {
++		modes[0] = ctx->variant->mode_120;
++		modes[1] = ctx->variant->mode_60;
++	} else {
++		modes[0] = ctx->variant->mode_60;
++		modes[1] = ctx->variant->mode_120;
++	}
++
++	for (i = 0; i < 2; i++) {
++		struct drm_display_mode *m;
++
++		if (!modes[i])
++			continue;
++		m = drm_mode_duplicate(connector->dev, modes[i]);
++		if (!m)
++			return -ENOMEM;
++		m->type = DRM_MODE_TYPE_DRIVER;
++		if (i == 0)
++			m->type |= DRM_MODE_TYPE_PREFERRED;
++		drm_mode_set_name(m);
++		drm_mode_probed_add(connector, m);
++		count++;
++	}
 +
 +	connector->display_info.bpc = 8;
-+	return drm_connector_helper_get_modes_fixed(connector, mode);
++	if (modes[0]) {
++		connector->display_info.width_mm = modes[0]->width_mm;
++		connector->display_info.height_mm = modes[0]->height_mm;
++	}
++
++	return count;
 +}
 +
 +static const struct drm_panel_funcs rm69220_panel_funcs = {
@@ -7365,6 +7404,98 @@ index 44646b204..3a38ca2e0 100644
  	},
  	/* Camera subsystem: CAM_VCORE (below MM_INFRA) feeds CAM_MAIN */
  	[MT6878_POWER_DOMAIN_CAM_VCORE] = {
+diff --git a/drivers/power/supply/mt6375-gauge.c b/drivers/power/supply/mt6375-gauge.c
+index 3495fc8ed..a43ac31c4 100644
+--- a/drivers/power/supply/mt6375-gauge.c
++++ b/drivers/power/supply/mt6375-gauge.c
+@@ -62,6 +62,15 @@
+ #define MT6375_REG_FGADC_CUR		0x2E7
+ #define MT6375_FGADC_CUR_LSB_NA		610352
+ 
++/*
++ * Hardware power-on Zero-Current Voltage (ZCV) latched by the PMIC AUXADC
++ * before the AP/modem boot load starts. Bit 15 is RDY, bits 14:0 are the
++ * 15-bit ADC value scaled as (raw * 1840 * 40 * 100) / 32768 uV.
++ */
++#define MT6375_REG_AUXADC_PWRON_PCHR	0x40C
++#define MT6375_PWRON_PCHR_RDY		BIT(15)
++#define MT6375_PWRON_PCHR_MASK		GENMASK(14, 0)
++
+ /*
+  * Below this current magnitude the cell is treated as resting, so the OCV
+  * estimate is trustworthy and the coulomb tracker is re-anchored to it.
+@@ -343,6 +352,31 @@ static int mt6375_gauge_ocv_soc(struct mt6375_gauge_data *ddata)
+ 	return clamp(ret, 0, 100);
+ }
+ 
++/* Read hardware power-on Zero-Current Voltage (ZCV) in microvolts. */
++static int mt6375_gauge_get_pwron_zcv(struct mt6375_gauge_data *ddata, int *uV)
++{
++	u8 buf[2];
++	u16 raw;
++	int ret, val;
++
++	ret = regmap_bulk_read(ddata->regmap, MT6375_REG_AUXADC_PWRON_PCHR,
++			       buf, sizeof(buf));
++	if (ret)
++		return ret;
++
++	raw = buf[0] | (buf[1] << 8);
++	if (!(raw & MT6375_PWRON_PCHR_RDY))
++		return -ENODATA;
++
++	val = div_s64((s64)(raw & MT6375_PWRON_PCHR_MASK) * 1840 * 40 * 100,
++		      32768);
++	if (val < 3200000 || val > 4600000)
++		return -ERANGE;
++
++	*uV = val;
++	return 0;
++}
++
+ static int mt6375_gauge_get_capacity(struct mt6375_gauge_data *ddata, int *cap)
+ {
+ 	int ocv_soc, ibat, full_uah, soc;
+@@ -366,21 +400,32 @@ static int mt6375_gauge_get_capacity(struct mt6375_gauge_data *ddata, int *cap)
+ 	/*
+ 	 * Re-anchor to the OCV estimate on the first read and whenever the cell
+ 	 * has rested long enough for its voltage to relax: OCV is trustworthy
+-	 * there. Otherwise hold the anchor and add the charge that has flowed
+-	 * since, measured by the coulomb counter.
++	 * there. On the very first read after boot, prefer the hardware PWRON
++	 * ZCV (latched before CPU/modem boot load sags VBAT) if valid.
+ 	 */
+ 	if (ret || abs(ibat) >= MT6375_GAUGE_REST_UA)
+ 		ddata->rest_since = 0;
+ 	else if (!ddata->rest_since)
+ 		ddata->rest_since = jiffies ?: 1;
+ 
+-	if (!ddata->cc_anchored ||
+-	    (ddata->rest_since &&
+-	     time_after(jiffies, ddata->rest_since +
+-			msecs_to_jiffies(MT6375_GAUGE_RELAX_MS)))) {
+-		ddata->anchor_soc = ocv_soc;
++	if (!ddata->cc_anchored) {
++		int zcv_uv, zcv_soc = ocv_soc;
++
++		if (!mt6375_gauge_get_pwron_zcv(ddata, &zcv_uv)) {
++			int s = power_supply_batinfo_ocv2cap(ddata->info,
++							     zcv_uv, 25);
++			if (s >= 0)
++				zcv_soc = clamp(s, 0, 100);
++		}
++		ddata->anchor_soc = zcv_soc;
+ 		ddata->anchor_charge_uah = charge_uah;
+ 		ddata->cc_anchored = true;
++		soc = zcv_soc;
++	} else if (ddata->rest_since &&
++		   time_after(jiffies, ddata->rest_since +
++			      msecs_to_jiffies(MT6375_GAUGE_RELAX_MS))) {
++		ddata->anchor_soc = ocv_soc;
++		ddata->anchor_charge_uah = charge_uah;
+ 		soc = ocv_soc;
+ 	} else {
+ 		soc = ddata->anchor_soc +
 diff --git a/drivers/regulator/Kconfig b/drivers/regulator/Kconfig
 index dc3eb2ddd..62051e258 100644
 --- a/drivers/regulator/Kconfig
@@ -8626,7 +8757,7 @@ index 000000000..128dd652a
 +MODULE_DESCRIPTION("ASoC NXP TFA9873 non-DSP smart amplifier driver");
 +MODULE_LICENSE("GPL");
 diff --git a/sound/soc/mediatek/mt6878/mt6878-dai-etdm.c b/sound/soc/mediatek/mt6878/mt6878-dai-etdm.c
-index f2d8e99ca..b9fffa8dc 100644
+index f2d8e99ca..883b44430 100644
 --- a/sound/soc/mediatek/mt6878/mt6878-dai-etdm.c
 +++ b/sound/soc/mediatek/mt6878/mt6878-dai-etdm.c
 @@ -34,15 +34,36 @@ enum {
@@ -8743,7 +8874,28 @@ index f2d8e99ca..b9fffa8dc 100644
  }
  
  static int mt6878_i2sout4_clk_event(struct snd_soc_dapm_widget *w,
-@@ -145,6 +197,9 @@ static const struct snd_soc_dapm_widget mtk_dai_i2sout4_widgets[] = {
+@@ -121,15 +173,19 @@ static int mt6878_i2sout4_clk_event(struct snd_soc_dapm_widget *w,
+ 	return 0;
+ }
+ 
+-/* connection-matrix mixers: route the DL1 memif into ETDM_OUT4 */
++/* connection-matrix mixers: route DL1 or modem PCM 1 Capture into ETDM_OUT4 */
+ static const struct snd_kcontrol_new mtk_i2sout4_ch1_mix[] = {
+ 	SOC_DAPM_SINGLE_AUTODISABLE("DL1_CH1", AFE_CONN_I2SOUT4_CH1,
+ 				    I_DL1_CH1, 1, 0),
++	SOC_DAPM_SINGLE_AUTODISABLE("PCM_1_CAP_CH1", AFE_CONN_I2SOUT4_CH1_PCM,
++				    I_PCM_1_CAP_CH1, 1, 0),
+ };
+ 
+ static const struct snd_kcontrol_new mtk_i2sout4_ch2_mix[] = {
+ 	SOC_DAPM_SINGLE_AUTODISABLE("DL1_CH2", AFE_CONN_I2SOUT4_CH2,
+ 				    I_DL1_CH2, 1, 0),
++	SOC_DAPM_SINGLE_AUTODISABLE("PCM_1_CAP_CH1", AFE_CONN_I2SOUT4_CH2_PCM,
++				    I_PCM_1_CAP_CH1, 1, 0),
+ };
+ 
+ static const struct snd_soc_dapm_widget mtk_dai_i2sout4_widgets[] = {
+@@ -145,17 +201,24 @@ static const struct snd_soc_dapm_widget mtk_dai_i2sout4_widgets[] = {
  	SND_SOC_DAPM_SUPPLY_S("I2SOUT4 Enable", SUPPLY_SEQ_I2S_EN,
  			      ETDM_OUT4_CON0, ETDM_OUT_CON0_EN_SFT, 0,
  			      NULL, 0),
@@ -8753,7 +8905,12 @@ index f2d8e99ca..b9fffa8dc 100644
  };
  
  static const struct snd_soc_dapm_route mtk_dai_i2sout4_routes[] = {
-@@ -155,7 +210,9 @@ static const struct snd_soc_dapm_route mtk_dai_i2sout4_routes[] = {
+ 	{"I2SOUT4_CH1", "DL1_CH1", "DL1"},
+ 	{"I2SOUT4_CH2", "DL1_CH2", "DL1"},
++	{"I2SOUT4_CH1", "PCM_1_CAP_CH1", "PCM 1 Capture"},
++	{"I2SOUT4_CH2", "PCM_1_CAP_CH1", "PCM 1 Capture"},
+ 
+ 	{"I2SOUT4", NULL, "I2SOUT4_CH1"},
  	{"I2SOUT4", NULL, "I2SOUT4_CH2"},
  
  	{"I2SOUT4", NULL, "I2SOUT4 Enable"},
@@ -8763,7 +8920,7 @@ index f2d8e99ca..b9fffa8dc 100644
  };
  
  /* dai ops */
-@@ -235,10 +292,45 @@ static int mtk_dai_i2sout4_hw_params(struct snd_pcm_substream *substream,
+@@ -235,10 +298,45 @@ static int mtk_dai_i2sout4_hw_params(struct snd_pcm_substream *substream,
  			   ETDM_OUT_CON0_WORD_LENGTH_SFT,
  			   word_length << ETDM_OUT_CON0_WORD_LENGTH_SFT);
  
@@ -8874,7 +9031,7 @@ index 1c38c1353..d89d33132 100644
  put_platform_node:
  	of_node_put(platform_node);
 diff --git a/sound/soc/mediatek/mt6878/mt6878-reg.h b/sound/soc/mediatek/mt6878/mt6878-reg.h
-index bcc56f43d..fb17e7ecf 100644
+index bcc56f43d..dc32e7c0f 100644
 --- a/sound/soc/mediatek/mt6878/mt6878-reg.h
 +++ b/sound/soc/mediatek/mt6878/mt6878-reg.h
 @@ -38,6 +38,10 @@
@@ -8933,3 +9090,12 @@ index bcc56f43d..fb17e7ecf 100644
  
  /*
   * I2S4 pad-top control (shared VLP register): enable the pad clock and park
+@@ -329,6 +371,8 @@
+  */
+ #define AFE_CONN_I2SOUT4_CH1		0x2f04	/* AFE_CONN116_1 */
+ #define AFE_CONN_I2SOUT4_CH2		0x2f24	/* AFE_CONN117_1 */
++#define AFE_CONN_I2SOUT4_CH1_PCM	0x2f10	/* AFE_CONN116_4 */
++#define AFE_CONN_I2SOUT4_CH2_PCM	0x2f30	/* AFE_CONN117_4 */
+ #define I_DL1_CH1			2
+ #define I_DL1_CH2			3
+ 

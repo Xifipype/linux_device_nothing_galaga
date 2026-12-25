@@ -20,7 +20,8 @@
 
 #define RM69220_WIDTH		1080
 #define RM69220_HEIGHT		2392
-#define RM69220_MAX_BRIGHTNESS	4095
+/* Cap at 2200/4095 (normal SDR max) to prevent AMOLED HBM/HDR overdrive */
+#define RM69220_MAX_BRIGHTNESS	2200
 
 struct rm69220_cmd {
 	bool gen;
@@ -493,11 +494,40 @@ static int rm69220_get_modes(struct drm_panel *panel,
 			     struct drm_connector *connector)
 {
 	struct rm69220 *ctx = to_rm69220(panel);
-	const struct drm_display_mode *mode =
-		ctx->refresh_rate == 120 ? ctx->variant->mode_120 : ctx->variant->mode_60;
+	const struct drm_display_mode *modes[2];
+	int i, count = 0;
+
+	if (ctx->refresh_rate == 120) {
+		modes[0] = ctx->variant->mode_120;
+		modes[1] = ctx->variant->mode_60;
+	} else {
+		modes[0] = ctx->variant->mode_60;
+		modes[1] = ctx->variant->mode_120;
+	}
+
+	for (i = 0; i < 2; i++) {
+		struct drm_display_mode *m;
+
+		if (!modes[i])
+			continue;
+		m = drm_mode_duplicate(connector->dev, modes[i]);
+		if (!m)
+			return -ENOMEM;
+		m->type = DRM_MODE_TYPE_DRIVER;
+		if (i == 0)
+			m->type |= DRM_MODE_TYPE_PREFERRED;
+		drm_mode_set_name(m);
+		drm_mode_probed_add(connector, m);
+		count++;
+	}
 
 	connector->display_info.bpc = 8;
-	return drm_connector_helper_get_modes_fixed(connector, mode);
+	if (modes[0]) {
+		connector->display_info.width_mm = modes[0]->width_mm;
+		connector->display_info.height_mm = modes[0]->height_mm;
+	}
+
+	return count;
 }
 
 static const struct drm_panel_funcs rm69220_panel_funcs = {
