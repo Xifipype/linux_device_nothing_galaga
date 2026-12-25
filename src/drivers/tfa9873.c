@@ -192,6 +192,12 @@ static int tfa9873_hw_params(struct snd_pcm_substream *substream,
 	u32 audfs, nbck, slot_bits;
 
 	switch (rate) {
+	case 8000:
+		audfs = 0;
+		break;
+	case 16000:
+		audfs = 3;
+		break;
 	case 32000:
 		audfs = 6;
 		break;
@@ -277,7 +283,8 @@ static struct snd_soc_dai_driver tfa9873_dai = {
 		.stream_name = "Playback",
 		.channels_min = 1,
 		.channels_max = 2,
-		.rates = SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
+		.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
+			 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
 			 SNDRV_PCM_RATE_48000,
 		.formats = SNDRV_PCM_FMTBIT_S16_LE | SNDRV_PCM_FMTBIT_S24_LE |
 			   SNDRV_PCM_FMTBIT_S32_LE,

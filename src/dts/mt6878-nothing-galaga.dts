@@ -1049,6 +1049,12 @@
 		#sound-dai-cells = <0>;
 		reset-gpios = <&pio 195 GPIO_ACTIVE_HIGH>;
 	};
+
+	flash: led-controller@63 {
+		compatible = "mediatek,sgm37864", "mediatek,ocp81375";
+		reg = <0x63>;
+		hwen-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
+	};
 };
 
 &i2c5 {

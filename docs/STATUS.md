@@ -1,6 +1,6 @@
 # Hardware Support Status — Nothing CMF Phone 2 Pro (`galaga`)
 
-**Kernel:** Mainline Linux `7.2.0-galaga+` (Build #18, `LLVM=1` Clang + `CONFIG_CFI=y`)  
+**Kernel:** Mainline Linux `7.2.0-galaga+` (Build #19, `LLVM=1` Clang + `CONFIG_CFI=y`)  
 **Bootloader:** U-Boot (flashed to `boot_b`, dual-boot with Android on `slot a`)  
 **Userspace:** Alpine Linux Edge + **KDE Plasma Mobile** (or Phosh) + PipeWire + WirePlumber + NetworkManager + ModemManager (`mtk-ccci`)
 
@@ -13,8 +13,9 @@
 | **Wi-Fi (MT6631 + MT7921 SoC)** | ✅ Working | 2.4 / 5 GHz stable (up to 433–1170 Mbps) with `ps_mdtim=0`, `wifi.powersave=2`, read-only NVRAM extraction, and permanent DNS fix in NetworkManager. |
 | **Bluetooth (MT6631 BGF `btmtk_connsys`)** | ✅ Working | BLE + Classic BR/EDR discovery and devices work with power-save enabled (`psm=1`) after fixing MT6631 `WMT_OP_TSSI_CFG` firmware assert. |
 | **Bottom Loudspeaker (NXP TFA9873)** | ✅ Working | `ETDM_OUT4`/`ETDM_IN4` APLL2 clock engine enabled (`hw:0,2`, `PLLS=1`, `AMPS=1`). Uses a `-5 dB` gain cap + PipeWire 280 Hz 4th-order high-pass filter (`configs/pipewire/60-galaga-speaker-protect.conf`) to protect the micro-speaker in non-DSP mode. |
-| **Top Earpiece + Microphone** | ✅ Working | `mt6878-mt6369` + PipeWire + WirePlumber + UCM2 (`HiFi` + `Voice Call`) + hardware volume keys. |
-| **5G/LTE Modem & Voice Calls (`mtk-ccci`)** | ✅ Working | Native MIPC radio/SIM bring-up on boot (`ccci-server.py --root /var/lib/modem --radio`), LTE data, and **two-way cellular voice calls** (`mm-plugin-mtk-ccci` + `plinius-speechd` + `callaudiod` + UCM2 `Voice Call`). Requires user's own `/var/lib/modem` NVRAM extracted locally. |
+| **Top Earpiece + Microphone** | ✅ Working | `mt6878-mt6369` + PipeWire + WirePlumber + UCM2 (`HiFi` + `Voice Call`, safe `0 dB` receiver cap) + hardware volume keys. |
+| **5G/LTE Modem & Voice Calls (`mtk-ccci`)** | ✅ Working | Native MIPC radio/SIM bring-up on boot (`ccci-server.py --root /var/lib/modem --radio`), LTE data, **two-way cellular voice calls** (both Earpiece and Bottom Loudspeaker via `Hostless Speech DL → I2SOUT4` 16 kHz), and **wake-on-incoming-call from `s2idle`**. |
+| **Flashlight / Torch (`SGM37864` / `OCP81375`)** | ✅ Working | Native mainline `leds-sgm37864` driver on `i2c6@0x63` (`HWEN=GPIO39`), exposes `/sys/class/leds/white:flash` (`max_brightness = 6`, stock-safe torch), works directly from Plasma Mobile Quick Settings. |
 | **Sleep (`s2idle`)** | ✅ Working | `echo mem > /sys/power/state` suspends and resumes cleanly (`success=1, fail=0`) with display and Wi-Fi intact. |
 | **Charging / Battery Gauge (MT6375)** | ✅ Working | `mt6375-charger` + `mt6375-gauge` + TCPC. Fixed 2× shunt scaling (`shunt-resistor-micro-ohms = <1000>`) and added boot-time hardware `FG_ZCV` (`0x40C`) anchoring for accurate SOC & current readings. |
 | **Sensors (SCP RV55 + `iio-sensor-proxy`)** | ✅ Working | 25 sensors (`mtk-scp-accel`, `mtk-scp-als`, `mtk-scp-proximity`, `mtk-scp-magn`, gyro, etc.) working with `iio-sensor-proxy`. |

@@ -435,6 +435,7 @@ static int rm69220_prepare(struct drm_panel *panel)
 {
 	struct rm69220 *ctx = to_rm69220(panel);
 	static const u8 page0[] = { 0xfe, 0x00 };
+	static const u8 dimming_on[] = { 0x53, 0x28 }; /* BCTRL + Display Dimming */
 	u8 rate_cmd[2] = { 0x2f, ctx->refresh_rate == 120 ? 0x05 : 0x07 };
 
 	if (ctx->prepared)
@@ -445,6 +446,7 @@ static int rm69220_prepare(struct drm_panel *panel)
 	mipi_dsi_dcs_exit_sleep_mode(ctx->dsi);
 	msleep(120);
 	mipi_dsi_dcs_set_display_on(ctx->dsi);
+	mipi_dsi_dcs_write_buffer(ctx->dsi, dimming_on, sizeof(dimming_on));
 	rm69220_set_brightness(ctx, backlight_get_brightness(ctx->backlight));
 
 	ctx->prepared = true;
