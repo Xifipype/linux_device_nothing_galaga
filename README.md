@@ -25,7 +25,10 @@
 A **Mainline Linux 7.2** + **U-Boot** + **Alpine Linux (Phosh)** port for the **Nothing CMF Phone 2 Pro (`galaga`, MediaTek Dimensity 7300 Pro / MT6878)** featuring:
 - Native **120 Hz** display (`Raydium RM69220 BOE`, 1080×2392, DSC 8bpc, 884 Mbps video mode, sleep/wake)
 - 3D GPU acceleration (**Mali-G615 MC2** via `panthor` + `gpufreq` + Mesa GLES2)
-- Wi-Fi 6 (`mtk-connsys` MT6631 + `mt7921_soc`), Bluetooth (`btmtk_connsys`), 5G/LTE modem (`mtk-ccci`), Audio (`MT6369` + `TFA9873`), Touch (`FT3683G`), Haptics (`RT6010`), 25 SCP sensors, UFS + microSD.
+- Stable **Wi-Fi 6** (`mtk-connsys` MT6631 + `mt7921_soc`), **Bluetooth** BLE + Classic (`btmtk_connsys` with MT6631 TSSI fix)
+- **5G/LTE Modem + Two-Way Voice Calls** (`mtk-ccci` + `mm-plugin-mtk-ccci` + `plinius-speechd`)
+- **Dual Audio**: Bottom Loudspeaker (`NXP TFA9873` over `ETDM_OUT4` with APLL2 + PipeWire 280 Hz protection HPF) + Top Earpiece & Mic (`MT6369`)
+- Touch (`FT3683G`), Haptics (`RT6010`), 25 SCP sensors, UFS + microSD.
 
 - **Hardware Support Matrix:** [docs/STATUS.md](docs/STATUS.md)
 - **Installation & Rollback Guide:** [docs/INSTALL.md](docs/INSTALL.md)

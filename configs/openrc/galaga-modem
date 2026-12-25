@@ -1,14 +1,39 @@
 #!/sbin/openrc-run
-name="galaga-modem"
-description="MediaTek MT6878 CCCI RPC/FS modem daemon"
+description="MT6878 CCCI NVRAM/RPC server and modem wake-up"
+
 command="/usr/bin/python3"
-command_args="/usr/local/lib/galaga-modem/ccci-server.py --root /var/lib/modem"
+command_args="/usr/local/lib/galaga-modem/ccci-server.py /var/lib/modem"
 command_background=true
-pidfile="/run/${RC_SVCNAME}.pid"
-output_log="/dev/null"
+pidfile="/run/galaga-modem.pid"
+output_log="/var/log/galaga-modem.log"
 error_log="/var/log/galaga-modem.log"
 
 depend() {
-    need localmount modules
-    before modemmanager
+	need localmount
+	after modules udev
+	before modemmanager plinius-speechd
+}
+
+start_pre() {
+	modprobe mtk_ccci 2>/dev/null || true
+	i=0
+	while [ $i -lt 30 ] && [ ! -e /dev/ccci_fs ]; do
+		sleep 0.5
+		i=$((i + 1))
+	done
+}
+
+start_post() {
+	STATE=/sys/devices/platform/10209000.modem/state
+	i=0
+	while [ $i -lt 30 ]; do
+		if [ -r "$STATE" ] && [ "$(cat "$STATE" 2>/dev/null)" = "ready" ]; then
+			break
+		fi
+		sleep 0.5
+		i=$((i + 1))
+	done
+	if [ -e /dev/wwan0at0 ] && ! pgrep -x ModemManager >/dev/null 2>&1; then
+		/usr/local/bin/galaga-modem-cfun1.py >> /var/log/galaga-modem.log 2>&1 || true
+	fi
 }
