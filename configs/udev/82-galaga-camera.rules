@@ -1,0 +1,3 @@
+# Allow video group (libcamera / WirePlumber / Snapshot) to allocate
+# physically contiguous CMA dma-buf buffers for MediaTek CAMSV.
+SUBSYSTEM=="dma_heap", KERNEL=="reserved", GROUP="video", MODE="0660"

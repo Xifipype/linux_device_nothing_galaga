@@ -28,6 +28,8 @@ A **Mainline Linux 7.2** + **U-Boot** + **Alpine Linux (KDE Plasma Mobile / Phos
 - Stable **Wi-Fi 6** (`mtk-connsys` MT6631 + `mt7921_soc`), **Bluetooth** BLE + Classic (`btmtk_connsys` with MT6631 TSSI fix)
 - **5G/LTE Modem + Two-Way Voice Calls** (`mtk-ccci` + native MIPC auto-start + `mm-plugin-mtk-ccci` + `plinius-speechd` + `callaudiod`)
 - **Dual Audio**: Bottom Loudspeaker (`NXP TFA9873` over `ETDM_OUT4` with APLL2 + PipeWire 280 Hz protection HPF) + Top Earpiece & Mic (`MT6369`)
+- **Cameras (Main 50MP + Front 16MP)**: Rear 50MP `Samsung S5KGN9` (**MIPI C-PHY 3 trios**) + Front 16MP `GalaxyCore GC16B3` (D-PHY 4 lanes) + `ET5924A`/`DIO8016` camera PMICs + zero-copy 64-byte stride `mtk-camsv4` + `libcamera` SoftISP Mali-G615 GPU debayering in Snapshot
+- **Flashlight / Torch**: Native `leds-sgm37864` (`SGM37864`/`OCP81375`) driver working from Plasma Mobile Quick Settings
 - Accurate MT6375 battery gauge (`FG_ZCV` + calibrated shunt), Touch (`FT3683G`), Haptics (`RT6010`), 25 SCP sensors (`iio-sensor-proxy`), UFS + microSD.
 
 - **Hardware Support Matrix:** [docs/STATUS.md](docs/STATUS.md)
@@ -64,5 +66,5 @@ Huge thanks to **[Jan Benedikt (`karagos01`)](https://github.com/karagos01)** fo
 - `docs/INSTALL.md` — step-by-step installation, updating, and safe rollback to Android.
 - `docs/STATUS.md` — detailed hardware status matrix.
 - `src/` — standalone Galaga device trees, drivers (`tfa9873.c`, `panel-raydium-rm69220.c`), patched modem userspace (`ccci-server.py`), and `galaga-7.2.patch` (apply cleanly on top of `karagos01/linux` with `git am`).
-- `scripts/` — build, packaging, and rootfs deployment scripts (`pack-72.sh`, `apply-72-rootfs.sh`, `build-72-seed.sh`, `galaga-extract-nvram.py`).
-- `configs/` — ALSA UCM2, NetworkManager DNS/Wi-Fi/USB, OpenRC services (`galaga-audio`, `galaga-modem`), and PipeWire autostart.
+- `scripts/` — build, packaging, camera `libcamera` build, and rootfs deployment scripts (`pack-72.sh`, `apply-72-rootfs.sh`, `build-72-seed.sh`, `build-libcamera-galaga.sh`, `galaga-extract-nvram.py`).
+- `configs/` — ALSA UCM2, NetworkManager DNS/Wi-Fi/USB, OpenRC services (`galaga-audio`, `galaga-modem`), PipeWire/WirePlumber speaker protection & camera configs, `libcamera` SoftISP tuning & patches, udev rules, and TinyDM Wayland env.
